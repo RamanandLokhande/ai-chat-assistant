@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'data/models/conversation_model.dart';
+import 'data/models/message_model.dart';
+
 import 'data/datasources/local/conversation_local_datasource.dart';
 import 'data/repositories/conversation_repository_impl.dart';
 
@@ -14,14 +16,25 @@ Future<void> main() async {
 
   await Hive.initFlutter();
 
+  // Register Hive Adapters
   Hive.registerAdapter(
     ConversationModelAdapter(),
   );
 
+  Hive.registerAdapter(
+    MessageModelAdapter(),
+  );
+
+  // Open Hive Boxes
   await Hive.openBox<ConversationModel>(
     'conversations',
   );
 
+  await Hive.openBox<MessageModel>(
+    'messages',
+  );
+
+  // Conversation Dependencies
   final conversationBox =
       Hive.box<ConversationModel>(
         'conversations',

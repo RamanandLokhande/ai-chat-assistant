@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class ChatScreen extends StatelessWidget {
+class ChatScreen extends StatefulWidget {
   final String conversationId;
   final String conversationTitle;
 
@@ -11,67 +11,155 @@ class ChatScreen extends StatelessWidget {
   });
 
   @override
+  State<ChatScreen> createState() =>
+      _ChatScreenState();
+}
+
+class _ChatScreenState
+    extends State<ChatScreen> {
+  final TextEditingController
+      _controller =
+      TextEditingController();
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          conversationTitle,
+          widget.conversationTitle,
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Card(
-              child: ListTile(
-                title: Text(
-                  conversationTitle,
-                ),
-                subtitle: Text(
-                  'Conversation ID: $conversationId',
-                ),
-              ),
-            ),
+      body: Column(
+        children: [
 
-            const SizedBox(height: 20),
+          Expanded(
+            child: ListView(
+              padding:
+                  const EdgeInsets.all(12),
+              children: const [
 
-            const Expanded(
-              child: Center(
-                child: Text(
-                  'Messages will be implemented on Day 2',
-                  textAlign:
-                      TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18,
+                Align(
+                  alignment:
+                      Alignment.centerRight,
+                  child: _UserBubble(
+                    text: 'Hello AI',
                   ),
                 ),
-              ),
-            ),
 
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    enabled: false,
-                    decoration:
-                        const InputDecoration(
-                      hintText:
-                          'Message input coming tomorrow...',
-                      border:
-                          OutlineInputBorder(),
-                    ),
+                SizedBox(height: 10),
+
+                Align(
+                  alignment:
+                      Alignment.centerLeft,
+                  child: _AssistantBubble(
+                    text:
+                        'Hi! How can I help you today?',
                   ),
-                ),
-                SizedBox(width: 10),
-                IconButton(
-                  onPressed: null,
-                  icon: Icon(Icons.send),
                 ),
               ],
             ),
-          ],
+          ),
+
+          const Divider(height: 1),
+
+          Padding(
+            padding:
+                const EdgeInsets.all(12),
+            child: Row(
+              children: [
+
+                Expanded(
+                  child: TextField(
+                    controller:
+                        _controller,
+                    decoration:
+                        const InputDecoration(
+                      hintText:
+                          'Type a message...',
+                      border:
+                          OutlineInputBorder(),
+                    ),
+                    maxLines: null,
+                  ),
+                ),
+
+                const SizedBox(width: 10),
+
+                IconButton(
+                  onPressed: () {
+
+                    if (_controller.text
+                        .trim()
+                        .isEmpty) {
+                      return;
+                    }
+
+                    debugPrint(
+                      _controller.text,
+                    );
+
+                    _controller.clear();
+                  },
+                  icon: const Icon(
+                    Icons.send,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UserBubble
+    extends StatelessWidget {
+  final String text;
+
+  const _UserBubble({
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding:
+          const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.blue,
+        borderRadius:
+            BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
         ),
       ),
+    );
+  }
+}
+
+class _AssistantBubble
+    extends StatelessWidget {
+  final String text;
+
+  const _AssistantBubble({
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding:
+          const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade300,
+        borderRadius:
+            BorderRadius.circular(12),
+      ),
+      child: Text(text),
     );
   }
 }

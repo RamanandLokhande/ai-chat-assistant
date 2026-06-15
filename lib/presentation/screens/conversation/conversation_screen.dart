@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import '../../blocs/conversation/conversation_bloc.dart';
 import '../../blocs/conversation/conversation_event.dart';
 import '../../blocs/conversation/conversation_state.dart';
+
 import '../chat/chat_screen.dart';
+import '../settings/settings_screen.dart';
 
 class ConversationScreen extends StatefulWidget {
   const ConversationScreen({super.key});
@@ -85,6 +87,22 @@ class _ConversationScreenState
         title: const Text(
           'Conversations',
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.settings,
+            ),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      const SettingsScreen(),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: BlocBuilder<
           ConversationBloc,
