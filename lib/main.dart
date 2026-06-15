@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'data/models/conversation_model.dart';
 import 'data/models/message_model.dart';
@@ -14,6 +15,12 @@ import 'presentation/screens/conversation/conversation_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Load Environment Variables
+  await dotenv.load(
+    fileName: '.env',
+  );
+
+  // Initialize Hive
   await Hive.initFlutter();
 
   // Register Hive Adapters
@@ -34,7 +41,7 @@ Future<void> main() async {
     'messages',
   );
 
-  // Conversation Dependencies
+  // Setup Dependencies
   final conversationBox =
       Hive.box<ConversationModel>(
         'conversations',

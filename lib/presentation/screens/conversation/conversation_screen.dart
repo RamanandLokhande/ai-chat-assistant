@@ -6,6 +6,8 @@ import '../../blocs/conversation/conversation_bloc.dart';
 import '../../blocs/conversation/conversation_event.dart';
 import '../../blocs/conversation/conversation_state.dart';
 
+import '../../blocs/chat/chat_bloc.dart';
+
 import '../chat/chat_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -29,7 +31,8 @@ class _ConversationScreenState
   }
 
   void _showCreateDialog() {
-    final controller = TextEditingController();
+    final controller =
+        TextEditingController();
 
     showDialog(
       context: context,
@@ -40,7 +43,8 @@ class _ConversationScreenState
           ),
           content: TextField(
             controller: controller,
-            decoration: const InputDecoration(
+            decoration:
+                const InputDecoration(
               hintText:
                   'Enter conversation title',
             ),
@@ -63,11 +67,14 @@ class _ConversationScreenState
                       .read<ConversationBloc>()
                       .add(
                         CreateConversation(
-                          controller.text.trim(),
+                          controller.text
+                              .trim(),
                         ),
                       );
 
-                  Navigator.pop(context);
+                  Navigator.pop(
+                    context,
+                  );
                 }
               },
               child: const Text(
@@ -108,14 +115,16 @@ class _ConversationScreenState
           ConversationBloc,
           ConversationState>(
         builder: (context, state) {
-          if (state is ConversationLoading) {
+          if (state
+              is ConversationLoading) {
             return const Center(
               child:
                   CircularProgressIndicator(),
             );
           }
 
-          if (state is ConversationEmpty) {
+          if (state
+              is ConversationEmpty) {
             return const Center(
               child: Text(
                 'No Conversations Yet',
@@ -123,7 +132,8 @@ class _ConversationScreenState
             );
           }
 
-          if (state is ConversationLoaded) {
+          if (state
+              is ConversationLoaded) {
             return ListView.builder(
               itemCount:
                   state.conversations.length,
@@ -142,12 +152,12 @@ class _ConversationScreenState
                     title: Text(
                       conversation.title,
                     ),
-
                     subtitle: Text(
                       DateFormat(
                         'dd MMM yyyy, hh:mm a',
                       ).format(
-                        conversation.updatedAt,
+                        conversation
+                            .updatedAt,
                       ),
                     ),
 
@@ -155,19 +165,29 @@ class _ConversationScreenState
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) =>
-                              ChatScreen(
-                            conversationId:
-                                conversation.id,
-                            conversationTitle:
-                                conversation
-                                    .title,
+                          builder: (
+                            context,
+                          ) =>
+                              BlocProvider.value(
+                            value: context
+                                .read<
+                                    ChatBloc>(),
+                            child:
+                                ChatScreen(
+                              conversationId:
+                                  conversation
+                                      .id,
+                              conversationTitle:
+                                  conversation
+                                      .title,
+                            ),
                           ),
                         ),
                       );
                     },
 
-                    trailing: IconButton(
+                    trailing:
+                        IconButton(
                       icon: const Icon(
                         Icons.delete,
                       ),
@@ -188,7 +208,8 @@ class _ConversationScreenState
             );
           }
 
-          if (state is ConversationError) {
+          if (state
+              is ConversationError) {
             return Center(
               child: Text(
                 state.message,
@@ -202,7 +223,9 @@ class _ConversationScreenState
       floatingActionButton:
           FloatingActionButton(
         onPressed: _showCreateDialog,
-        child: const Icon(Icons.add),
+        child: const Icon(
+          Icons.add,
+        ),
       ),
     );
   }

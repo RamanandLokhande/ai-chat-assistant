@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../blocs/chat/chat_bloc.dart';
+import '../../blocs/chat/chat_event.dart';
+import '../../blocs/chat/chat_state.dart';
 
 class ChatScreen extends StatefulWidget {
   final String conversationId;
@@ -22,6 +27,36 @@ class _ChatScreenState
       TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+
+    context.read<ChatBloc>().add(
+      LoadMessages(
+        widget.conversationId,
+      ),
+    );
+  }
+
+  void _sendMessage() {
+    if (_controller.text
+        .trim()
+        .isEmpty) {
+      return;
+    }
+
+    context.read<ChatBloc>().add(
+      SendMessage(
+        conversationId:
+            widget.conversationId,
+        content:
+            _controller.text.trim(),
+      ),
+    );
+
+    _controller.clear();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -31,43 +66,113 @@ class _ChatScreenState
       ),
       body: Column(
         children: [
-
           Expanded(
-            child: ListView(
-              padding:
-                  const EdgeInsets.all(12),
-              children: const [
+            child: BlocBuilder<
+                ChatBloc,
+                ChatState>(
+              builder:
+                  (context, state) {
+                if (state
+                    is ChatLoading) {
+                  return const Center(
+                    child:
+                        CircularProgressIndicator(),
+                  );
+                }
 
-                Align(
-                  alignment:
-                      Alignment.centerRight,
-                  child: _UserBubble(
-                    text: 'Hello AI',
-                  ),
-                ),
+                if (state
+                    is ChatLoaded) {
+                  return ListView.builder(
+                    padding:
+                        const EdgeInsets.all(
+                      12,
+                    ),
+                    itemCount:
+                        state
+                            .messages
+                            .length,
+                    itemBuilder:
+                        (
+                          context,
+                          index,
+                        ) {
+                      final message =
+                          state.messages[
+                              index];
 
-                SizedBox(height: 10),
+                      final isUser =
+                          message.role ==
+                              'user';
 
-                Align(
-                  alignment:
-                      Alignment.centerLeft,
-                  child: _AssistantBubble(
-                    text:
-                        'Hi! How can I help you today?',
-                  ),
-                ),
-              ],
+                      return Padding(
+                        padding:
+                            const EdgeInsets.only(
+                          bottom: 10,
+                        ),
+                        child: Align(
+                          alignment: isUser
+                              ? Alignment
+                                  .centerRight
+                              : Alignment
+                                  .centerLeft,
+                          child: Container(
+                            padding:
+                                const EdgeInsets.all(
+                              12,
+                            ),
+                            decoration:
+                                BoxDecoration(
+                              color: isUser
+                                  ? Colors.blue
+                                  : Colors
+                                      .grey
+                                      .shade300,
+                              borderRadius:
+                                  BorderRadius.circular(
+                                12,
+                              ),
+                            ),
+                            child: Text(
+                              message.content,
+                              style:
+                                  TextStyle(
+                                color: isUser
+                                    ? Colors
+                                        .white
+                                    : Colors
+                                        .black,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                }
+
+                if (state
+                    is ChatError) {
+                  return Center(
+                    child: Text(
+                      state.message,
+                    ),
+                  );
+                }
+
+                return const SizedBox();
+              },
             ),
           ),
 
-          const Divider(height: 1),
+          const Divider(),
 
           Padding(
             padding:
-                const EdgeInsets.all(12),
+                const EdgeInsets.all(
+              12,
+            ),
             child: Row(
               children: [
-
                 Expanded(
                   child: TextField(
                     controller:
@@ -83,23 +188,13 @@ class _ChatScreenState
                   ),
                 ),
 
-                const SizedBox(width: 10),
+                const SizedBox(
+                  width: 10,
+                ),
 
                 IconButton(
-                  onPressed: () {
-
-                    if (_controller.text
-                        .trim()
-                        .isEmpty) {
-                      return;
-                    }
-
-                    debugPrint(
-                      _controller.text,
-                    );
-
-                    _controller.clear();
-                  },
+                  onPressed:
+                      _sendMessage,
                   icon: const Icon(
                     Icons.send,
                   ),
@@ -109,57 +204,6 @@ class _ChatScreenState
           ),
         ],
       ),
-    );
-  }
-}
-
-class _UserBubble
-    extends StatelessWidget {
-  final String text;
-
-  const _UserBubble({
-    required this.text,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding:
-          const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.blue,
-        borderRadius:
-            BorderRadius.circular(12),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-}
-
-class _AssistantBubble
-    extends StatelessWidget {
-  final String text;
-
-  const _AssistantBubble({
-    required this.text,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding:
-          const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade300,
-        borderRadius:
-            BorderRadius.circular(12),
-      ),
-      child: Text(text),
     );
   }
 }
