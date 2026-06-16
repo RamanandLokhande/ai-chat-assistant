@@ -1,18 +1,27 @@
 import 'package:equatable/equatable.dart';
 
-class SettingsState
-    extends Equatable {
+abstract class SettingsState extends Equatable {
+  const SettingsState();
 
+  @override
+  List<Object?> get props => [];
+}
+
+class SettingsInitial extends SettingsState {}
+
+class SettingsLoading extends SettingsState {}
+
+class SettingsLoaded extends SettingsState {
   final String providerName;
   final String baseUrl;
   final String apiKey;
   final String model;
 
-  const SettingsState({
-    this.providerName = '',
-    this.baseUrl = '',
-    this.apiKey = '',
-    this.model = '',
+  const SettingsLoaded({
+    required this.providerName,
+    required this.baseUrl,
+    required this.apiKey,
+    required this.model,
   });
 
   @override
@@ -22,4 +31,13 @@ class SettingsState
         apiKey,
         model,
       ];
+}
+
+class SettingsError extends SettingsState {
+  final String message;
+
+  const SettingsError(this.message);
+
+  @override
+  List<Object?> get props => [message];
 }

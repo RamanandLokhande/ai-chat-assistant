@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../domain/entities/message.dart';
@@ -18,13 +17,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     this.repository,
     this.aiService,
   ) : super(ChatInitial()) {
-    on<LoadMessages>(
-      _onLoadMessages,
-    );
-
-    on<SendMessage>(
-      _onSendMessage,
-    );
+    on<LoadMessages>(_onLoadMessages);
+    on<SendMessage>(_onSendMessage);
   }
 
   Future<void> _onLoadMessages(
@@ -34,22 +28,18 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(ChatLoading());
 
     try {
-      final messages =
-          await repository.getMessages(
+      final messages = await repository.getMessages(
         event.conversationId,
       );
 
-      emit(
-        ChatLoaded(
-          messages,
-        ),
+      // Sort messages by timestamp so history is always chronological
+      messages.sort(
+        (a, b) => a.timestamp.compareTo(b.timestamp),
       );
+
+      emit(ChatLoaded(messages));
     } catch (e) {
-      emit(
-        ChatError(
-          e.toString(),
-        ),
-      );
+      emit(ChatError(message: e.toString()));
     }
   }
 
@@ -57,60 +47,72 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     SendMessage event,
     Emitter<ChatState> emit,
   ) async {
+    // Get current messages to maintain history
+    final currentMessages = state is ChatLoaded
+        ? (state as ChatLoaded).messages
+        : state is ChatSending
+            ? (state as ChatSending).messages
+            : <Message>[];
+
+    // Save user message to local storage
+    final userMessage = Message(
+      id: const Uuid().v4(),
+      conversationId: event.conversationId,
+      role: 'user',
+      content: event.content,
+      timestamp: DateTime.now(),
+    );
+
+    await repository.addMessage(userMessage);
+
+    final updatedMessages = [
+      ...currentMessages,
+      userMessage,
+    ];
+
+    // Show typing indicator while waiting for AI
+    emit(ChatSending(updatedMessages));
+
     try {
-      // User Message
-      final userMessage = Message(
+      // Build message history for context-aware responses
+      final history = updatedMessages
+          .map(
+            (msg) => {
+              'role': msg.role,
+              'content': msg.content,
+            },
+          )
+          .toList();
+
+      final aiResponse = await aiService.sendMessage(
+        baseUrl: event.baseUrl,
+        apiKey: event.apiKey,
+        model: event.model,
+        messages: history,
+      );
+
+      final assistantMessage = Message(
         id: const Uuid().v4(),
-        conversationId:
-            event.conversationId,
-        role: 'user',
-        content: event.content,
-        timestamp: DateTime.now(),
-      );
-
-      await repository.addMessage(
-        userMessage,
-      );
-
-      // AI Response
-      final aiResponse =
-          await aiService.sendMessage(
-        baseUrl:
-            dotenv.env[
-                'OPENROUTER_BASE_URL']!,
-        apiKey:
-            dotenv.env[
-                'OPENROUTER_API_KEY']!,
-        model:
-            dotenv.env[
-                'OPENROUTER_MODEL']!,
-        prompt: event.content,
-      );
-
-      // Assistant Message
-      final assistantMessage =
-          Message(
-        id: const Uuid().v4(),
-        conversationId:
-            event.conversationId,
+        conversationId: event.conversationId,
         role: 'assistant',
         content: aiResponse,
         timestamp: DateTime.now(),
       );
 
-      await repository.addMessage(
-        assistantMessage,
-      );
+      await repository.addMessage(assistantMessage);
 
-      add(
-        LoadMessages(
-          event.conversationId,
-        ),
+      emit(
+        ChatLoaded([
+          ...updatedMessages,
+          assistantMessage,
+        ]),
       );
     } catch (e) {
+      // Show error but keep existing messages visible
       emit(
         ChatError(
-          e.toString(),
+          message: e.toString().replaceFirst('Exception: ', ''),
+          messages: updatedMessages,
         ),
       );
     }
